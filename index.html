@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Hub — your files, one place</title>
+  <meta name="description" content="A private, local-first hub for files scattered across Google Drive and OneDrive." />
+  <meta name="theme-color" content="#0F1112" />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Hub" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://api.fontshare.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="app" id="app">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-text">
+        <p class="greeting" id="greeting">Loading.</p>
+        <p class="greeting-sub" id="greetingSub">Getting your files ready</p>
+      </div>
+      <button class="avatar-btn" id="settingsBtn" title="Settings" aria-label="Settings">
+        <i class="ti ti-adjustments-horizontal" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <!-- Universal search -->
+    <div class="search-wrap">
+      <i class="ti ti-search search-icon" aria-hidden="true"></i>
+      <input
+        id="search"
+        type="text"
+        placeholder="Search files, tags, links…"
+        aria-label="Search"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <kbd class="kbd-hint" id="kbdHint">⌘K</kbd>
+    </div>
+
+    <!-- Cloud filter pills -->
+    <div class="clouds" id="clouds" role="tablist" aria-label="Filter by cloud">
+      <button class="cloud-pill active" data-filter="all" role="tab" aria-selected="true">
+        <i class="ti ti-apps pill-icon" aria-hidden="true"></i> All
+      </button>
+      <button class="cloud-pill" data-filter="onedrive-personal" role="tab">
+        <span class="cloud-dot" style="background:#4E8DF5"></span> Personal OneDrive
+      </button>
+      <button class="cloud-pill" data-filter="onedrive-office" role="tab">
+        <span class="cloud-dot" style="background:#8B7DF5"></span> Office OneDrive
+      </button>
+      <button class="cloud-pill" data-filter="drive" role="tab">
+        <span class="cloud-dot" style="background:#5EBB63"></span> Google Drive
+      </button>
+      <button class="cloud-pill" data-filter="pinned" role="tab">
+        <i class="ti ti-pin pill-icon" aria-hidden="true"></i> Pinned
+      </button>
+    </div>
+
+    <!-- Hero: smart pick -->
+    <section id="heroSection" class="hero-section" aria-live="polite"></section>
+
+    <!-- Pinned bento -->
+    <section class="section" id="pinnedSection" aria-labelledby="pinnedHeading">
+      <div class="section-head">
+        <h2 id="pinnedHeading" class="section-title"><i class="ti ti-pin" aria-hidden="true"></i> Pinned</h2>
+        <span class="section-rule"></span>
+      </div>
+      <div class="bento" id="bentoGrid" role="list"></div>
+    </section>
+
+    <!-- Recent strip -->
+    <section class="section" id="recentSection" aria-labelledby="recentHeading">
+      <div class="section-head">
+        <h2 id="recentHeading" class="section-title"><i class="ti ti-clock" aria-hidden="true"></i> Recent</h2>
+        <span class="section-rule"></span>
+      </div>
+      <div class="recent-strip" id="recentStrip" role="list"></div>
+    </section>
+
+    <!-- All files list -->
+    <section class="section" id="allSection" aria-labelledby="allHeading">
+      <div class="section-head">
+        <h2 id="allHeading" class="section-title"><i class="ti ti-files" aria-hidden="true"></i> All files</h2>
+        <span class="section-rule"></span>
+        <span class="section-count" id="allCount"></span>
+      </div>
+      <div class="file-list" id="fileList" role="list"></div>
+    </section>
+
+    <!-- Footer stats -->
+    <footer class="stats" id="stats"></footer>
+
+    <!-- FAB add button -->
+    <button class="fab" id="fabAdd" aria-label="Add file or link">
+      <i class="ti ti-plus" aria-hidden="true"></i>
+    </button>
+  </main>
+
+  <!-- Add / Edit modal -->
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <h3 id="modalTitle" class="modal-title">Add a file</h3>
+        <button class="icon-btn close-btn" id="modalCloseBtn" aria-label="Close">
+          <i class="ti ti-x" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <label class="field">
+          <span class="field-label">Name</span>
+          <input type="text" id="fName" placeholder="e.g. Office Master Sheet" autocomplete="off" />
+        </label>
+
+        <label class="field">
+          <span class="field-label">Share link or URL</span>
+          <input type="url" id="fUrl" placeholder="https://…" autocomplete="off" spellcheck="false" />
+          <span class="field-hint">Right-click the file in Drive/OneDrive → Copy link → paste here.</span>
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span class="field-label">Cloud</span>
+            <select id="fCloud">
+              <option value="onedrive-personal">Personal OneDrive</option>
+              <option value="onedrive-office">Office OneDrive</option>
+              <option value="drive">Google Drive</option>
+              <option value="local">Device / other</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">Type</span>
+            <select id="fType">
+              <option value="sheet">Spreadsheet</option>
+              <option value="doc">Document</option>
+              <option value="pdf">PDF</option>
+              <option value="image">Image</option>
+              <option value="link">Link</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span class="field-label">Tags <span class="field-optional">optional</span></span>
+          <input type="text" id="fTags" placeholder="office, budget, urgent" autocomplete="off" />
+          <span class="field-hint">Comma-separated. Used for search and quick filters.</span>
+        </label>
+
+        <label class="check-row">
+          <input type="checkbox" id="fPinned" />
+          <span>Pin to the bento grid</span>
+        </label>
+
+        <label class="check-row">
+          <input type="checkbox" id="fProtected" />
+          <span>Password-protected file</span>
+        </label>
+      </div>
+
+      <div class="modal-foot">
+        <button class="btn ghost" id="modalCancelBtn">Cancel</button>
+        <button class="btn danger" id="modalDeleteBtn" hidden>Delete</button>
+        <button class="btn primary" id="modalSaveBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings modal -->
+  <div class="modal-backdrop" id="settingsBackdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-head">
+        <h3 id="settingsTitle" class="modal-title">Settings</h3>
+        <button class="icon-btn close-btn" id="settingsCloseBtn" aria-label="Close">
+          <i class="ti ti-x" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-group">
+          <h4 class="settings-h">Backup</h4>
+          <p class="settings-desc">Your files list lives only on this device. Export a backup, or restore from one.</p>
+          <div class="settings-actions">
+            <button class="btn ghost" id="exportBtn"><i class="ti ti-download" aria-hidden="true"></i> Export JSON</button>
+            <button class="btn ghost" id="importBtn"><i class="ti ti-upload" aria-hidden="true"></i> Import JSON</button>
+            <input type="file" id="importFile" accept="application/json" hidden />
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <h4 class="settings-h">Appearance</h4>
+          <div class="theme-row">
+            <button class="theme-btn" data-theme="auto"><i class="ti ti-device-desktop" aria-hidden="true"></i> Auto</button>
+            <button class="theme-btn" data-theme="dark"><i class="ti ti-moon" aria-hidden="true"></i> Dark</button>
+            <button class="theme-btn" data-theme="light"><i class="ti ti-sun" aria-hidden="true"></i> Light</button>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <h4 class="settings-h">Data</h4>
+          <p class="settings-desc">Reset removes every file from this device. There is no undo.</p>
+          <button class="btn danger ghost-danger" id="resetBtn"><i class="ti ti-trash" aria-hidden="true"></i> Reset everything</button>
+        </div>
+
+        <div class="settings-group">
+          <h4 class="settings-h">About</h4>
+          <p class="settings-desc">Hub is a local-first Progressive Web App. No account, no server, no telemetry. Click any file card to open it in its native cloud app — edits autosave there.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
